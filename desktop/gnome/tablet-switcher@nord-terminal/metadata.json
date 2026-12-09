@@ -1,0 +1,7 @@
+{
+  "uuid": "tablet-switcher@nord-terminal",
+  "name": "Tablet Switcher",
+  "description": "A top bar button that moves your drawing tablet to the next monitor on each click: 1, 2, ... N, then all monitors. Uses GNOME's own tablet mapping, so it sticks across replugs and logins.",
+  "shell-version": ["46"],
+  "version": 2
+}

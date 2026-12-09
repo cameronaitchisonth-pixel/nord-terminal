@@ -18,7 +18,7 @@ extensions, wallpapers, Firefox and more. Each half installs on its own.
 | **tmux** | Colorful Nord status bar: each window gets its own color, a session pill that turns yellow while the prefix is held, and CPU / RAM / battery / date / host pills. Popups for lazygit, yazi, a session switcher and a fuzzy window picker. Sessions are saved every 15 minutes and restored when tmux starts |
 | **Neovim** | NvChad 2.5 with Nord (dark) and OneNord Light, switching live with the system. LSPs for Python, web, shell, JSON/YAML and Markdown, format on save, in-buffer Markdown rendering, live browser preview and HTML export |
 | **zsh + Starship** | Powerline-style Nord prompt that shrinks finished commands to `❯ cmd`, fzf and fzf-tab with Nord colors, autosuggestions, syntax highlighting, zoxide, eza |
-| **CLI tools** | Nord configs for bat, delta (git diffs), lazygit, yazi and btop |
+| **CLI tools** | Nord configs for bat, delta (git diffs), lazygit, yazi and btop. `nord-eyecandy` rotates terminal animations in Nord colors (tty-clock, cbonsai, pipes.sh, cava), for a spare pane or monitor |
 | **Xournal++ (optional)** | Nord_Dark and Nord_Light toolbars and pen colors; pages and black/white ink that follow light/dark; a drawing tablet's buttons for colors, undo, zoom and the line tool (see [Xournal++ and a drawing tablet](#xournal-and-a-drawing-tablet)) |
 | **Extras (optional)** | Status-bar icons for AI coding sessions in tmux (⏳ working, 🔔 waiting for you, ✓ done) for Claude Code and opencode, and Nord themes for Claude Code |
 
@@ -31,14 +31,15 @@ extensions, wallpapers, Firefox and more. Each half installs on its own.
   [bat](https://github.com/sharkdp/bat), [zoxide](https://github.com/ajeetdsouza/zoxide)
 - Optional: [lazygit](https://github.com/jesseduffield/lazygit), [yazi](https://github.com/sxyazi/yazi),
   [btop](https://github.com/aristocratos/btop), [delta](https://github.com/dandavison/delta), `jq`,
-  `pandoc` (Markdown preview/export in Neovim)
+  `pandoc` (Markdown preview/export in Neovim); for `nord-eyecandy`, any of `tty-clock`, `cbonsai`, `cava` and
+  [pipes.sh](https://github.com/pipeseroni/pipes.sh) (in `~/.local/bin`)
 
 Missing tools are skipped: the shell and status bar still work without them, and `install.sh` lists what it didn't find.
 
 ## Install
 
 ```sh
-git clone https://github.com/<you>/nord-terminal ~/nord-terminal
+git clone https://github.com/cameronaitchisonth-pixel/nord-terminal ~/nord-terminal
 cd ~/nord-terminal
 ./install.sh --dry-run     # see what would change
 ./install.sh --deps        # link everything, and clone tpm + the zsh plugins
@@ -142,6 +143,7 @@ button, or <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>.
 | **nord-mode** | Switches the theme, icons, cursor, dock, launcher colors, GNOME Terminal and (through `nord-term`) the whole terminal side. Runs as a user service that follows GNOME's setting |
 | **Extensions** | Blur my Shell (blurred top bar; the dock is plainly see-through), Just Perfection (quieter overview), Search Light (<kbd>Super</kbd>+<kbd>Space</kbd>), Space Bar, Vitals, Clipboard Indicator (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>), User Themes |
 | **Nord Focus** | This repo's own extension: <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> covers every monitor except the one you're on with a clock splash (or dims them) and mutes notifications. `nord-focus dim`, `splash`, `status` |
+| **Tablet Switcher** | This repo's own extension: a top bar button, shown while a drawing tablet is plugged in, that moves the tablet to the next monitor on each click (1, 2, … N, then all monitors; right click goes back). It sets GNOME's own tablet mapping, so it sticks across replugs and logins. See [Xournal++ and a drawing tablet](#xournal-and-a-drawing-tablet) |
 | **Wallpapers** | ~100 Nord wallpapers from [nordic-wallpapers](https://github.com/linuxdotexe/nordic-wallpapers), rotating hourly as light/dark pairs with no repeats (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> for the next pair). Edit `~/.config/nord-wallpaper/*.txt` to choose |
 | **See-through apps** | `window-opacity` makes chosen apps translucent (Signal and the Claude app by default; rules in `~/.config/window-opacity.conf`) |
 | **Firefox** | Nord browser chrome that follows light/dark, vertical tabs, Maple Mono for web pages, and a Nord start page with a clock, search box and shortcut tiles |
@@ -195,6 +197,13 @@ for it, because Firefox add-ons can't open local files.
   `systemctl --user enable --now opentabletdriver.service`, replug the tablet, then run
   `xournalpp/tablet-buttons`. That makes the buttons send <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>
   + U, I, O, J, K, L, M, N, which the plugin turns into the actions above.
+- **One monitor at a time.** With several monitors, the desktop half's Tablet Switcher button picks which one
+  the tablet covers (or all of them).
+- **The whole tablet, after docking.** OpenTabletDriver measures the screen once, when it starts. If the
+  monitors change later (docking, undocking, or a dock's monitors coming up just after login), the tablet
+  covers only part of the monitor or gets stuck at an edge. `otd-fit-screen` (from `desktop/install.sh
+  scripts`) fits OpenTabletDriver to the current screen and restarts it; the Tablet Switcher runs it after
+  login and whenever the monitors change. Without the Tablet Switcher, run it by hand after docking.
 
 ## Uninstall
 

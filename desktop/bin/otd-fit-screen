@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# otd-fit-screen: keep OpenTabletDriver's virtual pen the size of the whole current screen.
+#
+# OpenTabletDriver measures the screen once, when its daemon starts, and sizes its virtual pen
+# to that. If the monitors change afterwards (the dock's monitors come up just after login,
+# docking, undocking), the pen no longer matches the screen and part of the tablet gets stuck
+# at a screen edge. This sets OpenTabletDriver's display area to the whole current screen and
+# restarts its daemon so the pen is rebuilt. Which monitor the tablet covers stays GNOME's job
+# (the Tablet Switcher button, or Settings > Wacom Tablet > Map to Monitor).
+#
+#   otd-fit-screen          restart OpenTabletDriver if the screen changed since the last run
+#   otd-fit-screen --force  restart it anyway
+#
+# The Tablet Switcher extension runs it after login and whenever the monitors change.
+set -euo pipefail
+
+S="${OTD_SETTINGS:-$HOME/.config/OpenTabletDriver/settings.json}"
+STATE="${XDG_RUNTIME_DIR:-/tmp}/otd-fit-screen"
+SVC=opentabletdriver.service
+
+command -v otd >/dev/null && [[ -f $S ]] || exit 0
+systemctl --user is-active --quiet "$SVC" || exit 0
+
+# Measured the same way the daemon does when it starts: "0: Virtual Display (3840x2280@<0, 0>)"
+screen=$(otd listdisplays 2>/dev/null | sed -n 's/^0: Virtual Display (\([0-9]*x[0-9]*\)@.*/\1/p')
+[[ $screen =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || { echo "otd-fit-screen: could not read the screen size" >&2; exit 1; }
+
+pid=$(systemctl --user show -p MainPID --value "$SVC")
+[[ ${1:-} != --force && -f $STATE && $(<"$STATE") == "$pid $screen" ]] && exit 0
+
+# Display area = the whole screen, in every tablet profile
+/usr/bin/python3 -I - "$S" "${screen%x*}" "${screen#*x}" <<'PY'
+import json, os, sys
+path, w, h = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+settings = json.load(open(path))
+want = {"Width": w, "Height": h, "X": w / 2, "Y": h / 2}
+changed = False
+for profile in settings.get("Profiles", []):
+    area = profile.get("AbsoluteModeSettings")
+    if area is None:
+        continue
+    display = area.setdefault("Display", {"Rotation": 0.0})
+    if any(display.get(k) != v for k, v in want.items()):
+        display.update(want)
+        changed = True
+if changed:
+    with open(path + ".tmp", "w") as f:
+        json.dump(settings, f, indent=2)
+    os.replace(path + ".tmp", path)
+PY
+
+systemctl --user restart "$SVC"
+echo "$(systemctl --user show -p MainPID --value "$SVC") $screen" > "$STATE"
+echo "OpenTabletDriver restarted for the ${screen} screen"

@@ -7,9 +7,10 @@
 #
 # Parts:
 #   themes      Colloid Nord GTK/shell theme, icons and cursors (cloned from GitHub and installed)
-#   extensions  GNOME extensions (GNOME asks you to confirm each) + this repo's Nord Focus
+#   extensions  GNOME extensions (GNOME asks you to confirm each) + this repo's Nord Focus and
+#               Tablet Switcher
 #   settings    GNOME settings (gnome/settings.ini) and keyboard shortcuts
-#   scripts     nord-mode, nord-wallpaper, nord-focus, window-opacity + their user services
+#   scripts     nord-mode, nord-wallpaper, nord-focus, window-opacity, otd-fit-screen + their user services
 #   wallpapers  the wallpaper rotation's images (from linuxdotexe/nordic-wallpapers)
 #   firefox     userChrome/userContent, prefs and the Nord start page
 #   fonts       Maple Mono NF for every app that asks for a generic font
@@ -28,7 +29,7 @@ DRY=0 parts=()
 for arg in "$@"; do
     case $arg in
         --dry-run|-n) DRY=1 ;;
-        -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "unknown option: $arg" >&2; exit 2 ;;
         *) parts+=("$arg") ;;
     esac
@@ -82,6 +83,7 @@ for part in "${parts[@]}"; do
         extensions)
             run mkdir -p "$HOME/.local/share/gnome-shell/extensions"
             link gnome/nord-focus@nord-terminal "$HOME/.local/share/gnome-shell/extensions/nord-focus@nord-terminal"
+            link gnome/tablet-switcher@nord-terminal "$HOME/.local/share/gnome-shell/extensions/tablet-switcher@nord-terminal"
             run glib-compile-schemas "$HERE/gnome/nord-focus@nord-terminal/schemas"
             while read -r uuid; do
                 [[ -z $uuid || $uuid == \#* ]] && continue
@@ -90,10 +92,12 @@ for part in "${parts[@]}"; do
                 run gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
                     --method org.gnome.Shell.Extensions.InstallRemoteExtension "$uuid" >/dev/null || true
             done < "$HERE/gnome/extensions.txt"
-            for uuid in $(grep -v '^#' "$HERE/gnome/extensions.txt") nord-focus@nord-terminal; do
+            for uuid in $(grep -v '^#' "$HERE/gnome/extensions.txt") nord-focus@nord-terminal tablet-switcher@nord-terminal; do
                 run gnome-extensions enable "$uuid" 2>/dev/null || true
             done
-            notes+=("extensions: log out and back in once so GNOME loads the new extensions (on X11, Alt+F2 then r also works)") ;;
+            notes+=("extensions: log out and back in once so GNOME loads the new extensions (on X11, Alt+F2 then r also works)")
+            [[ " ${parts[*]} " == *" scripts "* || -x $HOME/.local/bin/otd-fit-screen ]] ||
+                notes+=("extensions: with OpenTabletDriver, also install the scripts part (otd-fit-screen keeps the tablet covering the whole monitor)") ;;
         settings)
             echo "  load    gnome/settings.ini"
             ((DRY)) || dconf load /org/gnome/ < "$HERE/gnome/settings.ini"
